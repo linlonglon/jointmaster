@@ -420,24 +420,24 @@ function drawCrutchEnd(cx,cy,r,folds,C){
 }
 const Crutch={
  sp:true,
- enter(){parts=[];this.folds=[];this.state='cd';this.timer=1.4;this.u=0;this.dur=5.5;this.anim=0;this.tut=firstTime('crutch');
-  ui(hint('crutch','STEP 2　クラッチを作る','流れる光が目印に来たら、上・下・上・下…と交互にスワイプして、じゃばらに折る'));},
+ enter(){parts=[];this.folds=[];this.state='play';this.timer=0;this.u=0;this.anim=0;this.tut=firstTime('crutch');
+  ui(hint('crutch','STEP 2　クラッチを作る','上下にスワイプすると光が進んで、折り返したところで折れる。同じ幅で往復すると、きれいなじゃばらになる（時間制限なし）'));},
  onDownAny(q){q.sy=q.y;q.ld=0;},
  onMoveAny(dx,dy,q){if(this.state!=='play')return;
+  this.u=Math.min(1,this.u+Math.abs(dy)/(H*1.5));
   if(q.ld===1)q.sy=Math.min(q.sy,q.y);else if(q.ld===-1)q.sy=Math.max(q.sy,q.y);
-  const d=q.y-q.sy;if(Math.abs(d)>26){const dir=d<0?1:-1;if(dir!==q.ld){q.ld=dir;q.sy=q.y;this.fold(dir);}}},
+  const d=q.y-q.sy;if(Math.abs(d)>18){const dir=d<0?1:-1;if(q.ld===0){q.ld=dir;q.sy=q.y;}else if(dir!==q.ld){q.ld=dir;q.sy=q.y;this.fold(-dir);}}
+  if(this.u>=.62)this.finish();},
  fold(dir){if(this.folds.length>=9)return;const want=this.folds.length?-this.folds[this.folds.length-1].dir:dir;this.folds.push({u:this.u,dir,ok:dir===want});
   const g=this.geo();puff(g.x0+this.u*g.Ls,g.y0,{n:6,spd:60,life:.4,r:1.5,col:'#e8c98f'});if(navigator.vibrate)navigator.vibrate(12);},
  evalC(){const f=this.folds.filter(f=>f.u<=.62),n=f.length;const cnt=clamp(1-Math.abs(n-5)*.22,0,1);let pos=0;
   if(n){let e=0;const m=Math.min(n,5);for(let i=0;i<m;i++)e+=Math.abs(f[i].u-FOLD_T[i]);pos=clamp(1-(e/m)*7,0,1)*(m/5);}
-  const alt=this.folds.length?this.folds.filter(f=>f.ok).length/this.folds.length:0;const extra=this.folds.length-n;
-  return clamp(.35*cnt+.35*pos+.3*alt-extra*.08,0,1);},
+  return clamp(.4*cnt+.6*pos,0,1);},
+ finish(){if(this.state!=='play')return;this.state='roll';this.anim=0;R.crutch=this.evalC();R.folds=this.folds.map(f=>clamp(f.u/.62,0,1));tutDone('crutch');ui('');},
  liveVals(){return(this.folds.length||this.state==='roll')?{crutch:this.evalC()}:{};},
  geo(){const Ls=Math.min(W*.66,H*1.7),ch=Math.min(64,H*.16);return{Ls,ch,x0:W/2-Ls/2,y0:H*.55};},
  update(dt){updParts(dt);this.timer-=dt;
-  if(this.state==='cd'&&this.timer<=0)this.state='play';
-  else if(this.state==='play'){this.u+=dt/this.dur;if(this.u>=1){this.u=1;this.state='roll';this.anim=0;R.crutch=this.evalC();R.folds=this.folds.filter(f=>f.u<=.62).map(f=>clamp(f.u/.62,0,1));tutDone('crutch');ui('');}}
-  else if(this.state==='roll'){this.anim+=dt;if(this.anim>2.6)go(Fill);}
+  if(this.state==='roll'){this.anim+=dt;if(this.anim>2.6)go(Fill);}
  },
  draw(){tableBg();const {Ls,ch,x0,y0}=this.geo();const st=R.strain;
   const ra=this.state==='roll'?clamp(this.anim/.9,0,1):0;
@@ -445,7 +445,7 @@ const Crutch={
    X.save();X.shadowColor='rgba(0,0,0,.5)';X.shadowBlur=12;X.shadowOffsetY=5;X.fillStyle='#c9a46a';X.fillRect(x0,y0-ch/2,w,ch);X.restore();
    X.fillStyle=pat('crutch');X.fillRect(x0,y0-ch/2,w,ch);
    let pu=0;for(const f of this.folds){const a=x0+pu*Ls,b=x0+f.u*Ls;X.fillStyle=f.dir>0?'rgba(255,255,255,.14)':'rgba(0,0,0,.16)';X.fillRect(a,y0-ch/2,Math.max(0,Math.min(b,x0+w)-a),ch);pu=f.u;}
-   for(const f of this.folds){const x=x0+f.u*Ls;if(x>x0+w)continue;X.strokeStyle=f.dir>0?'rgba(255,245,220,.8)':'rgba(70,45,10,.75)';X.lineWidth=2;X.beginPath();X.moveTo(x,y0-ch/2);X.lineTo(x,y0+ch/2);X.stroke();if(!f.ok){X.fillStyle='#ff5577';X.beginPath();X.arc(x,y0+ch/2+8,3,0,TAU);X.fill();}}
+   for(const f of this.folds){const x=x0+f.u*Ls;if(x>x0+w)continue;X.strokeStyle=f.dir>0?'rgba(255,245,220,.8)':'rgba(70,45,10,.75)';X.lineWidth=2;X.beginPath();X.moveTo(x,y0-ch/2);X.lineTo(x,y0+ch/2);X.stroke();}
    X.fillStyle='rgba(255,255,255,.07)';X.fillRect(x0+Ls*.62,y0-ch/2,Math.max(0,x0+w-(x0+Ls*.62)),ch);
    X.strokeStyle='rgba(60,40,10,.25)';X.setLineDash([4,4]);X.strokeRect(x0+2,y0-ch/2+2,w-4,ch-4);X.setLineDash([]);
    if(this.tut){for(const t of FOLD_T){const x=x0+t*Ls;const hit=this.folds.some(f=>Math.abs(f.u-t)<.04);X.fillStyle=hit?st.col:'rgba(255,255,255,.5)';X.beginPath();X.moveTo(x,y0-ch/2-6);X.lineTo(x-6,y0-ch/2-16);X.lineTo(x+6,y0-ch/2-16);X.closePath();X.fill();}
@@ -587,7 +587,6 @@ const Roll={
    const gr=X.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(0,0,0,.45)');gr.addColorStop(.35,'rgba(0,0,0,0)');X.fillStyle=gr;X.fillRect(-pw/2,0,pw,h);}
   X.restore();
   drawJoint(W/2,cy,pw,tube,R.paper.col,this.skew*.3,0,lv);
-  this.drawHands(cy,pw,tube,h);
   if(this.tut&&vp<.35){const t=(performance.now()/700)%1;X.globalAlpha=1-t;for(const sx of [-1,1])T('⇧',W/2+sx*pw*.3+sx*40,cy+h+70-t*40,40,'#fff');X.globalAlpha=1;T('ゆっくり、両手で同時に',W/2,H*.93,14,'#fff');}
   if(this.msgT>0)T(this.msg,W/2,cy-tube-30,16,'#ff7799');
   bar(W*.32,H-14,W*.36,5,vp,R.strain.col);
