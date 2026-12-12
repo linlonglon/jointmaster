@@ -155,6 +155,7 @@ async function reqGyro(){
  }catch(e){}
 }
 function zeroTilt(){gZero=rawTilt();sliderTilt=0;}
+function tiltFill(){let t=hasGyro?-(rawTilt()-gZero)/28*(tiltInv?-1:1):0;t+=keyTilt*.6+sliderTilt;return clamp(t,-1,1);}
 function tilt(){let t=hasGyro?(rawTilt()-gZero)/28*(tiltInv?-1:1):0;t+=keyTilt*.6+sliderTilt;return clamp(t,-1,1);}
 const keys={};
 addEventListener('keydown',e=>{keys[e.key]=true;updKey();});
@@ -514,7 +515,7 @@ const Fill={
  },
  update(dt){
   updParts(dt);if(this.done)return;
-  this.t+=dt;const tv=this.tv=tilt();const N=this.N;
+  this.t+=dt;const tv=this.tv=tiltFill();const N=this.N;
   const pw=W*.84,binW=pw/N,py=H*.56;
   if(isDown()&&this.poured<this.avail){
    const a=Math.min(.3*dt,this.avail-this.poured);this.poured+=a;const c=(N-1)/2;
@@ -556,7 +557,7 @@ const Fill={
 actions.fillDone=()=>{if(Fill.poured<.05)return;Fill.finish();};
 
 /* ---------- STEP4 巻く（両手の親指。速いときつく、遅いとゆるく） ---------- */
-const ANG={lat:-8,pit:12};// 理想の傾き（度）：吸い口側(左)を8°下げて、奥へ12°倒す
+const ANG={lat:-8};// 理想の傾き（度）：吸い口側(左)を8°下げる
 const GRADES=[[.96,'SSS','完璧。これ以上ない一本'],[.92,'SS','ほぼ完璧、ほんの少しだけ惜しい'],[.86,'S','芸術品。あとちょっとで完璧'],[.72,'A','かなりの上物'],[.52,'B','まあ吸える'],[.32,'C','ゆるゆる…'],[0,'D','これは…紙くず？']];
 function finger(bx,by,tx,ty,w){const a=Math.atan2(ty-by,tx-bx),L=Math.hypot(tx-bx,ty-by),r=w/2;
  X.save();X.translate(bx,by);X.rotate(a);
@@ -572,10 +573,10 @@ function finger(bx,by,tx,ty,w){const a=Math.atan2(ty-by,tx-bx),L=Math.hypot(tx-b
 const Roll={
  sp:true,
  enter(){parts=[];zeroTilt();this.pz=rawPitch();this.aS=0;this.lS=0;this.dS2=0;this.aW=0;this.pS=0;this.pW=0;this.marks=[];this.done=false;this.d=[0,0];this.bs=[0,0];this.qs=[0,0];this.v=[0,0];this.prev=[null,null];this.sS=0;this.sN=0;this.skS=0;this.skew=0;this.msg='';this.msgT=0;this.tut=firstTime('roll');
-  ui(hint('roll','STEP 4　巻く','両手の親指で紙を上へ転がす。速いときつく、遅いとゆるい。速すぎ・遅すぎると紙がやぶれたりぐしゃっとなる。スマホを奥・手前に傾けると、奥側と手前側の巻き具合が変わる。吸い口側を少し下げて、奥へ少し倒すのがベスト'));},
+  ui(hint('roll','STEP 4　巻く','両手の親指で紙を上へ転がす。速いときつく、遅いとゆるい。速すぎ・遅すぎると紙がやぶれたりぐしゃっとなる。スマホを吸い口側（左）に少し傾けると、きれいな円すいに巻ける'));},
  latDeg(){return(hasGyro?(rawTilt()-gZero)*(tiltInv?-1:1):0)+keyTilt*12;},
  pitDeg(){return(hasGyro?-(rawPitch()-this.pz)*(tiltInv?-1:1):0)+keyPitch*14;},
- angleScore(l,p){return Math.exp(-(((l-ANG.lat)/9)**2)-(((p-ANG.pit)/11)**2));},
+ angleScore(l){return Math.exp(-(((l-ANG.lat)/8)**2));},
  curPitch(){let p=hasGyro?(rawPitch()-this.pz)/22*(tiltInv?-1:1):0;return clamp(p+keyPitch*.6,-1,1);},
  addMark(m){const o=this.marks.find(x=>x.t===m.t&&Math.abs(x.u-m.u)<.05);if(o){o.k=Math.min(1.5,o.k+.25);return;}if(this.marks.length<14)this.marks.push(m);},
  need(){return H*2.2;},
@@ -583,13 +584,13 @@ const Roll={
  thumbs(){let L=null,Rr=null,mouse=null;for(const q of P.map.values()){if(q.type==='mouse'){mouse=q;continue;}if(q.x<W/2){if(!L)L=q;}else if(!Rr)Rr=q;}if(mouse&&!L&&!Rr)return[mouse,mouse];return[L,Rr];},
  prog(){return clamp(Math.min(this.d[0],this.d[1])/this.need(),0,1);},
  sideBias(i){return this.d[i]>4?clamp(this.bs[i]/this.d[i]*1.3,-1,1):0;},
- live(){return{l:this.sideBias(0),r:this.sideBias(1),bend:this.done?R.bend:this.skew*.8,pitch:this.aW?clamp((this.dS2/this.aW-ANG.pit)/20,-1,1):0,cone:this.aW?clamp((this.lS/this.aW-ANG.lat)/20,-1,1):0,marks:this.marks};},
+ live(){return{l:this.sideBias(0),r:this.sideBias(1),bend:this.done?R.bend:this.skew*.8,pitch:0,cone:this.aW?clamp((this.lS/this.aW-ANG.lat)/20,-1,1):0,marks:this.marks};},
  liveVals(){const tot=this.d[0]+this.d[1];if(tot<5)return{};return{tight:(this.qs[0]+this.qs[1])/tot,straight:this.sN?this.sS/this.sN:null,angle:this.aW?this.aS/this.aW:null};},
  update(dt){updParts(dt);this.msgT-=dt;if(this.done)return;
   const th=this.thumbs(),ideal=this.ideal(),band=ideal*.45*R.paper.tol;let any=false;
   for(let i=0;i<2;i++){const t=th[i],pv=this.prev[i];
    if(t&&pv&&pv.q===t){const dy=pv.y-t.y;this.v[i]=lerp(this.v[i],dy/Math.max(dt,.001),.25);
-    if(dy>0){const bias=clamp((this.v[i]-ideal)/ideal,-1,1.5);this.d[i]+=dy;const ld=this.latDeg(),pd=this.pitDeg();this.lS+=ld*dy;this.dS2+=pd*dy;this.aS+=this.angleScore(ld,pd)*dy;this.aW+=dy;
+    if(dy>0){const bias=clamp((this.v[i]-ideal)/ideal,-1,1.5);this.d[i]+=dy;const ld=this.latDeg();this.lS+=ld*dy;this.aS+=this.angleScore(ld)*dy;this.aW+=dy;
      const fast=this.v[i]>ideal+band*1.7,slow=this.v[i]<ideal-band*1.3;if((fast||slow)&&Math.random()<dy/(H*.35)){this.addMark({t:fast?(Math.random()<.55?'t':'k'):'c',u:i?rnd(.56,.96):rnd(.17,.55),w:rnd(.03,.07),k:rnd(.5,1),s:rnd(0,100),top:Math.random()<.5});}
      this.bs[i]+=bias*dy;this.qs[i]+=clamp(1-Math.abs(this.v[i]-ideal)/(band*2.2),0,1)*dy;any=true;
      if(this.tut&&this.msgT<=0){if(this.v[i]>ideal+band*1.6){this.msg='速すぎ！紙がやぶれそう';this.msgT=.9;}else if(this.v[i]<ideal-band*1.2){this.msg='遅すぎ…紙がぐしゃっとなる';this.msgT=.9;}}}}
@@ -605,7 +606,7 @@ const Roll={
   const size=clamp((.5*R.thick+.5*R.len)*(R.paper.lenMul||1),0,1.3);const Q=.15*R.grind+.15*(R.crutch||0)+.25*R.even+.25*R.tight+.2*R.straight;
   R.quality=Q;R.size=size;R.potency=clamp(.15+.85*size*(.55+.45*Q),.1,1);
   const gr=GRADES.find(x=>ratio>=x[0]);R.grade=gr[1];R.gradeMsg=gr[2];
-  const side=v=>v>.25?'きつめ':v<-.25?'ゆるめ':'ちょうどいい';const mk2=this.marks.length?`・跡${this.marks.length}か所`:'';const pz=(R.pitch>.25?'・奥がきつめ':R.pitch<-.25?'・手前がきつめ':'')+(R.cone>.3?'・吸い口が太い':R.cone<-.3?'・とがりすぎ':'');
+  const side=v=>v>.25?'きつめ':v<-.25?'ゆるめ':'ちょうどいい';const mk2=this.marks.length?`・跡${this.marks.length}か所`:'';const pz=(R.cone>.3?'・吸い口が太い':R.cone<-.3?'・とがりすぎ':'');
   const S=r=>`<div class="stat" style="--c:${R.strain.col}"><span>${r.l}</span><i style="--v:${Math.round(clamp(r.x||0,0,1)*100)}%"></i><b>${r.p}<small class="dim">/${r.m}</small></b></div>`;
   ui(`<div class="panel ${W>H?'side':'bottom'}"><div class="center"><div class="grade" style="color:${R.strain.col};text-shadow:0 0 20px ${R.strain.col}">${R.grade}</div><div style="font-weight:800;margin:4px 0 2px">${R.gradeMsg}</div><div class="dim" style="margin-bottom:10px">左 ${side(R.rollL)}・右 ${side(R.rollR)}${Math.abs(R.bend)>.25?'・ちょっと曲がった':''}${pz}${mk2}</div></div>
    ${pt.rows.map(S).join('')}
@@ -627,7 +628,7 @@ const Roll={
  draw(){tableBg();const s=clamp(Math.min(W,H)/400,.8,1.4),th=(10+26*(R.thick||0))*s,lm=Math.sqrt(R.paper.lenMul||1);
   if(this.done){const land=W>H;drawJoint(land?W*.25:W/2,land?H*.5:H*.2,(land?Math.min(W*.4,H*1.1):W*.8)*lm,th,R.paper.col,-.06);drawParts();return;}
   const pw=Math.min(W*.56,H*1.3)*lm,sheetH=Math.min(H*.34,200),vp=this.prog(),h=sheetH*(1-vp),lv=this.live(),cy=H*.4,tube=th*lerp(.35,1,vp);
-  const pa=clamp(this.pitDeg(),-50,50)*Math.PI/180,ang=this.skew*.3+clamp(this.latDeg(),-40,40)*Math.PI/180,fy=Math.cos(pa);this.pa=pa;this.ang=ang;
+  const pa=0,ang=this.skew*.3+clamp(this.latDeg(),-40,40)*Math.PI/180,fy=Math.cos(pa);this.pa=pa;this.ang=ang;
   X.save();X.translate(W/2,cy);X.rotate(ang);X.scale(1,fy);
   if(h>1){X.save();X.shadowColor='rgba(0,0,0,.5)';X.shadowBlur=14;X.shadowOffsetY=6;X.fillStyle=R.paper.col;X.fillRect(-pw/2,0,pw,h);X.restore();
    X.globalAlpha=R.paper.alpha||1;X.fillStyle=pat(paperKey());X.fillRect(-pw/2,0,pw,h);X.globalAlpha=1;
@@ -642,9 +643,11 @@ const Roll={
    H3.draw({W,H,lx,ly,rx,ry,size:sz,pitch:-this.pa,roll:this.ang,tl:tp(th2[0]),tr:tp(th2[1]),pose:{base:[3.14,1.57,.35]}});}
   if(this.tut&&vp<.35){const t=(performance.now()/700)%1;X.globalAlpha=1-t;for(const sx of [-1,1])T('⇧',W/2+sx*pw*.3+sx*40,cy+h+70-t*40,40,'#fff');X.globalAlpha=1;T('ゆっくり、両手で同時に',W/2,H*.93,14,'#fff');}
   if(this.msgT>0)T(this.msg,W/2,cy-tube-30,16,'#ff7799');
-  if(this.tut){const gx=W-62,gy=66,gr=40,l=this.latDeg(),p=this.pitDeg(),ok=this.angleScore(l,p)>.7;X.fillStyle='#000a';X.beginPath();X.arc(gx,gy,gr+8,0,TAU);X.fill();X.strokeStyle='#ffffff44';X.lineWidth=1;X.beginPath();X.moveTo(gx-gr,gy);X.lineTo(gx+gr,gy);X.moveTo(gx,gy-gr);X.lineTo(gx,gy+gr);X.stroke();
-   const tx=gx+ANG.lat/30*gr,ty=gy-ANG.pit/30*gr;X.fillStyle='#b6ff3b33';X.beginPath();X.arc(tx,ty,gr*.3,0,TAU);X.fill();X.fillStyle=ok?'#b6ff3b':'#fff';X.beginPath();X.arc(gx+clamp(l/30,-1,1)*gr,gy-clamp(p/30,-1,1)*gr,5,0,TAU);X.fill();
-   T('角度',gx,gy+gr+20,11,'#fff');T('奥',gx,gy-gr-14,10,'#fff');T('吸い口',gx-gr-4,gy-10,9,'#fff','right');}
+  if(this.tut){const gw=150,gx=W-gw/2-18,gy=Math.max(118,H*.3),l=this.latDeg(),ok=this.angleScore(l)>.7,toX=v=>gx+clamp(v/30,-1,1)*gw/2;
+   X.fillStyle='#000a';rr(gx-gw/2-10,gy-22,gw+20,46,12);X.fill();X.fillStyle='#ffffff33';X.fillRect(gx-gw/2,gy-1,gw,2);
+   X.fillStyle='#b6ff3b44';X.fillRect(toX(ANG.lat-6),gy-9,toX(ANG.lat+6)-toX(ANG.lat-6),18);
+   X.fillStyle=ok?'#b6ff3b':'#fff';X.beginPath();X.arc(toX(l),gy,6,0,TAU);X.fill();
+   T('吸い口側',gx-gw/2,gy+16,9,'#fff','left');T('先側',gx+gw/2,gy+16,9,'#fff','right');T('傾き',gx,gy-14,10,'#fff');}
   bar(W*.32,H-14,W*.36,5,vp,R.strain.col);
   drawParts();}
 };
