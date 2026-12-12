@@ -307,13 +307,13 @@ function updSP(){const SP=$('#sp');let h='';
 
 /* ---------- 名前とランキング ----------
   みんなのランキングは Supabase（無料枠）を使う。URLとanonキーを入れると有効になる（README参照） */
-const ONLINE={url:'',key:''};
+const ONLINE={url:'https://wgwhbafsfixbthieegtp.supabase.co',key:'sb_publishable_JjO955tAgapRF05PSCby6w_vjnU8500'};
 let PNAME='';try{PNAME=localStorage.getItem('jm_name')||''}catch(e){}
 function setName(n){PNAME=String(n||'').trim().slice(0,12);try{localStorage.setItem('jm_name',PNAME)}catch(e){}}
 function localBoard(){try{return JSON.parse(localStorage.getItem('jm_board')||'[]')}catch(e){return[]}}
 function saveLocal(rec){const b=localBoard();b.push(rec);b.sort((a,c)=>c.score-a.score);const top=b.slice(0,20);try{localStorage.setItem('jm_board',JSON.stringify(top))}catch(e){}return top.indexOf(rec)+1;}
-async function postOnline(rec){if(!ONLINE.url||!ONLINE.key)return false;try{const r=await fetch(ONLINE.url+'/rest/v1/scores',{method:'POST',headers:{apikey:ONLINE.key,Authorization:'Bearer '+ONLINE.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rec)});return r.ok;}catch(e){return false;}}
-async function getOnline(){if(!ONLINE.url||!ONLINE.key)return null;try{const r=await fetch(ONLINE.url+'/rest/v1/scores?select=name,score,strain,paper,grade,time&order=score.desc&limit=30',{headers:{apikey:ONLINE.key,Authorization:'Bearer '+ONLINE.key}});if(!r.ok)return null;return await r.json();}catch(e){return null;}}
+async function postOnline(rec){if(!ONLINE.url||!ONLINE.key)return false;try{const r=await fetch(ONLINE.url+'/rest/v1/scores',{method:'POST',headers:{apikey:ONLINE.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(rec)});return r.ok;}catch(e){return false;}}
+async function getOnline(){if(!ONLINE.url||!ONLINE.key)return null;try{const r=await fetch(ONLINE.url+'/rest/v1/scores?select=name,score,strain,paper,grade,time&order=score.desc&limit=30',{headers:{apikey:ONLINE.key}});if(!r.ok)return null;return await r.json();}catch(e){return null;}}
 
 STRAINS.forEach((s,i)=>ICON['s'+i]=makeStrainIcon(s).toDataURL());PAPERS.forEach((p,i)=>ICON['p'+i]=makePackIcon(p,i).toDataURL());
 /* ---------- UI ---------- */

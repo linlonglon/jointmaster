@@ -32,29 +32,15 @@
 
 逃走スコア＝逃げた秒数 × 25 × 効き目ボーナス × 品種倍率。合計＝巻き＋逃走＋マンチ。
 
-## みんなのランキング（Supabase 無料枠）
+## みんなのランキング（Supabase）
 
-サーバーを借りなくても、Supabase の無料プランで全員のスコアを共有できます。
+Supabase の無料プランのプロジェクト `jointmaster`（東京リージョン）に `scores` テーブルを作って、つないであります。
+`index.html` の `ONLINE` に入っているのは公開用の publishable キーで、誰でも「読む」と「追加する」だけができます。書き換えと削除はできません。
 
-1. https://supabase.com でプロジェクトを作る
-2. SQL Editor で次を実行
-
-```sql
-create table scores (
-  id bigint generated always as identity primary key,
-  name text not null check (char_length(name) between 1 and 12),
-  score int not null check (score between 0 and 100000),
-  strain text, paper text, grade text, time real,
-  created_at timestamptz default now()
-);
-alter table scores enable row level security;
-create policy "誰でも読める" on scores for select using (true);
-create policy "誰でも書ける" on scores for insert with check (true);
-```
-
-3. Project Settings → API の **Project URL** と **anon public キー** を、`index.html` の `const ONLINE={url:'',key:''};` に入れる
-
-anonキーは公開して大丈夫な鍵ですが、スコアの送信はブラウザから直接行うので、改ざんしようと思えばできます。友だち同士で遊ぶ用と割り切るか、本格的にやるならサーバー側でスコアを検証する仕組みが必要です。
+- 名前は1〜12文字、スコアは0〜100000の範囲だけ受け付けます
+- スコアはブラウザから直接送るので、悪意のある人ならウソのスコアを送れます。友だち同士で遊ぶ用と割り切るか、本格的にやるならサーバー側でスコアを検証する仕組みが必要です
+- 変なスコアは Supabase の Table Editor から手で消せます
+- 無料プランのプロジェクトは1週間アクセスがないと一時停止します。止まったらダッシュボードから再開してください
 
 ## 写真素材の差し替え（assets/）
 
