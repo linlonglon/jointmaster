@@ -48,7 +48,9 @@ H3.init=async function(base=''){
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  scene=new THREE.Scene();camera=new THREE.OrthographicCamera(0,1,0,-1,-2000,2000);camera.position.z=1000;
  scene.add(new THREE.HemisphereLight(0xfff1e0,0x3a2a1e,1.4));const d1=new THREE.DirectionalLight(0xffe2c4,2.2);d1.position.set(-300,500,800);scene.add(d1);const d2=new THREE.DirectionalLight(0x9fb8ff,.6);d2.position.set(400,-200,300);scene.add(d2);
- const ld=new GLTFLoader();const [L,Rg]=await Promise.all([ld.loadAsync(base+'assets/hands/left.glb'),ld.loadAsync(base+'assets/hands/right.glb')]);
+ const ld=new GLTFLoader();let L,Rg;
+ try{[L,Rg]=await Promise.all([ld.loadAsync(base+'assets/hands/left.glb'),ld.loadAsync(base+'assets/hands/right.glb')]);}
+ catch(e){const m=await import('./assets/hands/hands_glb.js');const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;[L,Rg]=await Promise.all([ld.parseAsync(buf(m.LEFT),''),ld.parseAsync(buf(m.RIGHT),'')]);}
  hands.l=setupHand(L,'left');hands.r=setupHand(Rg,'right');H3.hands=hands;H3.THREE=THREE;H3.ready=true;return H3;};
 H3.hide=function(){if(!H3.ready||!H3.shown)return;renderer.domElement.style.display='none';H3.shown=false;};
 /* st: {W,H,lx,ly,rx,ry, size, pitch(rad), roll(rad), tl,tr (0..1 親指の動き), pose:{...}} */
