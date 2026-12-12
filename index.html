@@ -574,7 +574,7 @@ const Roll={
  enter(){parts=[];zeroTilt();this.pz=rawPitch();this.aS=0;this.lS=0;this.dS2=0;this.aW=0;this.pS=0;this.pW=0;this.marks=[];this.done=false;this.d=[0,0];this.bs=[0,0];this.qs=[0,0];this.v=[0,0];this.prev=[null,null];this.sS=0;this.sN=0;this.skS=0;this.skew=0;this.msg='';this.msgT=0;this.tut=firstTime('roll');
   ui(hint('roll','STEP 4　巻く','両手の親指で紙を上へ転がす。速いときつく、遅いとゆるい。速すぎ・遅すぎると紙がやぶれたりぐしゃっとなる。スマホを奥・手前に傾けると、奥側と手前側の巻き具合が変わる。吸い口側を少し下げて、奥へ少し倒すのがベスト'));},
  latDeg(){return(hasGyro?(rawTilt()-gZero)*(tiltInv?-1:1):0)+keyTilt*12;},
- pitDeg(){return(hasGyro?(rawPitch()-this.pz)*(tiltInv?-1:1):0)+keyPitch*14;},
+ pitDeg(){return(hasGyro?-(rawPitch()-this.pz)*(tiltInv?-1:1):0)+keyPitch*14;},
  angleScore(l,p){return Math.exp(-(((l-ANG.lat)/9)**2)-(((p-ANG.pit)/11)**2));},
  curPitch(){let p=hasGyro?(rawPitch()-this.pz)/22*(tiltInv?-1:1):0;return clamp(p+keyPitch*.6,-1,1);},
  addMark(m){const o=this.marks.find(x=>x.t===m.t&&Math.abs(x.u-m.u)<.05);if(o){o.k=Math.min(1.5,o.k+.25);return;}if(this.marks.length<14)this.marks.push(m);},
@@ -748,7 +748,7 @@ const Esc={
   this.city=buildCity(this);
   this.p={x:1200,y:1200,vx:0,vy:0};this.cops=[];this.food=[];this.floats=[];
   this.t=0;this.munch=0;this.combo=0;this.lastEat=-99;this.calm=0;this.freeze=0;this.inv=0;this.invT=rnd(5,8);this.copT=0;this.foodT=1.5;this.hist=[];this.over=false;this.bfsT=0;this.smokeT=0;this.eff=0;
-  this.bfs();this.spawnCop();
+  this.bfs();this.grace=4.5;
   ui(`<div class="hud"><div>⏱ <b id="hT">0.0</b></div><div>🍕 <b id="hM">0</b></div><div>SCORE <b id="hS">0</b></div></div><div class="eff">効き目<div><i id="hE"></i></div></div><div class="warn" id="hW"></div><div class="hb" id="hB"></div>`);
   this.hT=$('#hT');this.hM=$('#hM');this.hS=$('#hS');this.hE=$('#hE');this.hW=$('#hW');this.hB=$('#hB');this.warnT=0;
  },
@@ -794,7 +794,8 @@ const Esc={
    if(pd<29){this.bust();return;}
   }
   for(let i=0;i<this.cops.length;i++)for(let j=i+1;j<this.cops.length;j++){const a=this.cops[i],b=this.cops[j];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<34&&d>0){const f=(34-d)/2;this.move(a,-dx/d*f,-dy/d*f,15);this.move(b,dx/d*f,dy/d*f,15);}}
-  this.copT+=dt;if(this.copT>=10&&this.cops.length<9){this.copT=0;this.spawnCop();this.warn('🚨 パトカー追加！');}
+  if(this.grace>0){this.grace-=dt;if(this.grace<=0){this.spawnCop();this.warn('🚨 パトカーが来た！');}}
+  else this.copT+=dt;if(this.copT>=10&&this.cops.length<9){this.copT=0;this.spawnCop();this.warn('🚨 パトカー追加！');}
   this.foodT-=dt*R.paper.munch;if(this.foodT<=0){this.foodT=rnd(3,5);this.spawnFood();}
   for(const f of this.food){f.life-=dt;if(Math.hypot(f.x-p.x,f.y-p.y)<30){f.life=0;this.combo=(this.t-this.lastEat<6)?this.combo+1:1;this.lastEat=this.t;this.combo=Math.min(4,this.combo);const pts=Math.round(60*this.combo*(st.munchMul||1)*(R.paper.munchMul||1));this.munch+=pts;this.calm=3;this.freeze=.35;this.floats.push({x:f.x,y:f.y,t:1.2,s:`+${pts} マンチ${this.combo>1?' ×'+this.combo:''}`});if(navigator.vibrate)navigator.vibrate(30);}}
   this.food=this.food.filter(f=>f.life>0);
@@ -825,6 +826,7 @@ const Esc={
   if(st.radar&&!this.over){const cr=Math.cos(rot),sr=Math.sin(rot);for(const c of this.cops){let dx=(c.x-p.x)*z,dy=(c.y-p.y)*z;const sx=dx*cr-dy*sr,sy=dx*sr+dy*cr;if(Math.abs(sx)<W/2-10&&Math.abs(sy)<H/2-10)continue;const s=Math.min((W/2-26)/Math.abs(sx||1e-3),(H/2-26)/Math.abs(sy||1e-3));const ex=W/2+sx*s,ey=H/2+sy*s,an=Math.atan2(sy,sx);X.save();X.translate(ex,ey);X.rotate(an);X.fillStyle='#ff4fd8';X.shadowColor='#ff4fd8';X.shadowBlur=12;X.beginPath();X.moveTo(12,0);X.lineTo(-8,-9);X.lineTo(-8,9);X.closePath();X.fill();X.restore();}}
   if(isDown()&&!this.over){X.strokeStyle='rgba(255,255,255,.35)';X.lineWidth=2;X.beginPath();X.arc(P.ox,P.oy,50,0,TAU);X.stroke();const dx=P.x-P.ox,dy=P.y-P.oy,l=Math.hypot(dx,dy),m=Math.min(l,50)/(l||1);X.fillStyle='rgba(255,255,255,.5)';X.beginPath();X.arc(P.ox+dx*m,P.oy+dy*m,20,0,TAU);X.fill();}
   if(this.t<3&&!this.over&&firstTime('esc'))T('画面をドラッグして逃げろ',W/2,H*.82,16,'#fff');
+  if(this.grace>0&&!this.over){const n=Math.ceil(this.grace);T('警察が来るまで '+n,W/2,H*.2,26,'#ff4fd8','center',14);}
  }
 };
 
