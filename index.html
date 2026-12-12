@@ -224,7 +224,7 @@ function drawJoint(x,y,len,th,col,rot=0,lit=0,live){
  const N=80,base=th/2,crU=.13;
  const S=live||{l:R.rollL||0,r:R.rollR||0,bend:R.bend||0,pitch:R.pitch||0,marks:R.marks||[]};
  const pitch=clamp(S.pitch||0,-1,1),marks=S.marks||[];
- const rg=srand(R.seed||7),tw=.7+rg()*1.5,seamA=rg()*.5-.25,lumpF=20+rg()*50,lumpP=rg()*TAU,lumpA=.03+rg()*.05,tipBend=rg()*.8-.4;
+ const rg=srand(R.seed||7),tw=.7+rg()*1.5,seamA=rg()*.5-.25,lumpF=20+rg()*50,lumpP=rg()*TAU,lumpA=.03+rg()*.05+coarse()*.08,tipBend=rg()*.8-.4;
  const prof=R.profile;
  const rel=u=>{if(!prof||!prof.length)return 1;const f=clamp((u-crU)/(1-crU),0,1)*(prof.length-1);const i=Math.floor(f),t=f-i;return lerp(prof[i],prof[Math.min(i+1,prof.length-1)],t);};
  const pts=[];
@@ -232,7 +232,7 @@ function drawJoint(x,y,len,th,col,rot=0,lit=0,live){
   const u=i/N,side=lerp(S.l,S.r,u),wr=Math.max(0,-side);
   let r,rt,rb;
   if(u<crU){r=base*.6*(1+(1-(R.crutch??1))*.14*Math.sin(u*97));rt=rb=r;}
-  else{const v=clamp(rel(u),0,1.8);r=base*lerp(.8,1,u)*(v<.12?.3:.55+.45*Math.sqrt(v))*(1-.24*side)*(1+Math.sin(u*lumpF+lumpP)*lumpA);
+  else{const v=clamp(rel(u),0,1.8);r=base*lerp(.8,1,u)*(v<.12?.3:.55+.45*Math.sqrt(v))*(1-.24*side)*(1+Math.sin(u*lumpF+lumpP)*lumpA+Math.sin(u*171+lumpP*2)*coarse()*.06);
    r+=(Math.sin(u*61)+Math.sin(u*137+1))*.5*wr*base*.16;
    rt=r*(1-.24*pitch);rb=r*(1+.24*pitch);
    for(const m of marks){const d=Math.abs(u-m.u);if(d>m.w)continue;const f=1-d/m.w,k=m.k*f;
@@ -390,6 +390,11 @@ actions.toGrind=()=>{startRun();go(Grind);};
 
 /* ---------- STEP1 砕く ---------- */
 function drawBud(x,y,s,a){X.save();X.translate(x,y);X.rotate(a);if(IMG.bud){X.drawImage(IMG.bud,-s*1.25,-s*1.25,s*2.5,s*2.5);X.restore();return;}X.beginPath();for(let k=0;k<6;k++){const aa=k/6*TAU+k;const cx=Math.cos(aa)*s*.42,cy=Math.sin(aa)*s*.42;X.moveTo(cx+s*.55,cy);X.arc(cx,cy,s*.55,0,TAU);}X.fillStyle=pat('herb');X.fill();const sh=X.createRadialGradient(-s*.45,-s*.45,0,0,0,s*1.1);sh.addColorStop(0,'rgba(255,255,230,.28)');sh.addColorStop(1,'rgba(0,0,0,.55)');X.fillStyle=sh;X.fill();X.restore();}
+/* 砕いた粗さ（R.grind: 1=パウダー, 0=ゴロゴロ）に応じて中身の粒を描く */
+function coarse(){return 1-clamp(R.grind??.6,0,1);}
+function drawChunks(x,y,w,h,seed,sc=1){const c=coarse(),rg=srand(seed*7919+13);
+ if(c>.25){const sz=lerp(1.5,7,c)*sc,n=Math.min(14,Math.ceil(w*h/(sz*sz*2.6)));for(let k=0;k<n;k++){const px=x+(rg()-.5)*w,py=y+(rg()-.5)*h,s2=sz*(.55+rg()*.7);drawBud(px,py,s2,rg()*TAU);}}
+ const dn=Math.round((1-c)*w*h/14);X.fillStyle='rgba(205,240,160,.55)';for(let k=0;k<Math.min(dn,40);k++){X.fillRect(x+(rg()-.5)*w,y+(rg()-.5)*h,1.1,1.1);}}
 const Grind={
  sp:true,
  liveVals(){return this.state==='cd'?{}:{grind:clamp(this.dist/this.target,0,1)};},
@@ -513,7 +518,7 @@ const Fill={
   if(isDown()&&this.poured<this.avail){
    const a=Math.min(.3*dt,this.avail-this.poured);this.poured+=a;const c=(N-1)/2;
    for(let k=0;k<3;k++){const i=clamp(Math.round(c+rnd(-1.6,1.6)),0,N-1);this.m[i]+=a/3;}
-   if(Math.random()<.7)puff(W/2+rnd(-8,8),py-H*.2,{vy:rnd(250,380),spd:10,life:.45,r:rnd(1.5,3),col:pick(['#6fbf3a','#9be05a'])});
+   {const c=coarse();if(Math.random()<.85-c*.35)puff(W/2+rnd(-8,8),py-H*.2,{vy:rnd(250,380),spd:10,life:.45,r:rnd(.8,1.6)+c*rnd(2,4.5),col:c>.5?pick(['#4f8a2c','#6fae3c','#3f7022']):pick(['#7fc44a','#a8dc6a','#c3e88a'])});}
   }
   const stick=.35+.65*R.grind;const at=Math.abs(tv)<.05?0:tv;const k=10*stick*at;
   const m=this.m,nm=m.slice();
@@ -536,7 +541,7 @@ const Fill={
   X.save();X.translate(W/2,py);X.rotate(this.tv*.32);
   X.save();X.shadowColor='rgba(0,0,0,.6)';X.shadowBlur=20;X.shadowOffsetY=8;X.fillStyle=R.paper.col;X.fillRect(-pw/2,-ph/2,pw,ph);X.restore();X.globalAlpha=R.paper.alpha||1;X.fillStyle=pat(paperKey());X.fillRect(-pw/2,-ph/2,pw,ph);X.globalAlpha=1;
   X.strokeStyle='rgba(0,0,0,.12)';X.beginPath();X.moveTo(-pw/2,-ph/2+8);X.lineTo(pw/2,-ph/2+8);X.stroke();
-  for(let i=0;i<N;i++){const v=this.m[i];if(v<.0008)continue;const hh=clamp(v/tg,0,2.4)*ph*.3;const x=-pw/2+binW*(i+.5);X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(x,hh*.12,binW*.8,hh/2+1,0,0,TAU);X.fill();X.fillStyle=pat('herb');X.beginPath();X.ellipse(x,0,binW*.78,hh/2+1,0,0,TAU);X.fill();const hg=X.createLinearGradient(0,-hh/2,0,hh/2);hg.addColorStop(0,'rgba(255,255,220,.22)');hg.addColorStop(1,'rgba(0,0,0,.35)');X.fillStyle=hg;X.fill();}
+  for(let i=0;i<N;i++){const v=this.m[i];if(v<.0008)continue;const hh=clamp(v/tg,0,2.4)*ph*.3;const x=-pw/2+binW*(i+.5);X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(x,hh*.12,binW*.8,hh/2+1,0,0,TAU);X.fill();X.fillStyle=pat('herb');X.beginPath();X.ellipse(x,0,binW*.78,hh/2+1,0,0,TAU);X.fill();const hg=X.createLinearGradient(0,-hh/2,0,hh/2);hg.addColorStop(0,'rgba(255,255,220,.22)');hg.addColorStop(1,'rgba(0,0,0,.35)');X.fillStyle=hg;X.fill();if(hh>3)drawChunks(x,-hh*.05,binW*1.3,hh*.85,i);}
   X.restore();
   const sy=py-H*.22;if(IMG.grinder)X.drawImage(IMG.grinder,W/2-28,sy-28,56,56);else{const mg=X.createRadialGradient(W/2-8,sy-8,2,W/2,sy,28);mg.addColorStop(0,'#a7aeb3');mg.addColorStop(1,'#2a2e31');X.fillStyle=mg;X.beginPath();X.arc(W/2,sy,28,0,TAU);X.fill();X.fillStyle='#14171a';X.beginPath();X.arc(W/2,sy+4,10,0,TAU);X.fill();}
   drawParts();
@@ -621,7 +626,7 @@ const Roll={
   if(h>1){X.save();X.shadowColor='rgba(0,0,0,.5)';X.shadowBlur=14;X.shadowOffsetY=6;X.fillStyle=R.paper.col;X.fillRect(-pw/2,0,pw,h);X.restore();
    X.globalAlpha=R.paper.alpha||1;X.fillStyle=pat(paperKey());X.fillRect(-pw/2,0,pw,h);X.globalAlpha=1;
    const prof=R.profile||[],n=prof.length||1,bw=pw*.87/n;X.fillStyle=pat('herb');
-   for(let i=0;i<n;i++){const v=clamp(prof[i]||0,0,2);if(v<.08)continue;const hh=Math.min(h*.75,6+v*12);X.beginPath();X.ellipse(-pw/2+pw*.13+bw*(i+.5),Math.min(h*.45,hh*.6),bw*.85,hh/2,0,0,TAU);X.fill();}
+   for(let i=0;i<n;i++){const v=clamp(prof[i]||0,0,2);if(v<.08)continue;const hh=Math.min(h*.75,6+v*12);X.fillStyle=pat('herb');X.beginPath();X.ellipse(-pw/2+pw*.13+bw*(i+.5),Math.min(h*.45,hh*.6),bw*.85,hh/2,0,0,TAU);X.fill();if(hh>4)drawChunks(-pw/2+pw*.13+bw*(i+.5),Math.min(h*.45,hh*.6),bw*1.4,hh*.8,i,.9);}
    const gr=X.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(0,0,0,.45)');gr.addColorStop(.35,'rgba(0,0,0,0)');X.fillStyle=gr;X.fillRect(-pw/2,0,pw,h);}
   X.restore();
   drawJoint(W/2,cy,pw,tube,R.paper.col,this.skew*.3,0,lv);
